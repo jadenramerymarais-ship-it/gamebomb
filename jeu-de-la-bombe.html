@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>La Bombe — Sourd, Muet, Aveugle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c09;
+    --bg-panel: #13160f;
+    --bg-panel-2: #191d13;
+    --line: #2a2f21;
+    --red: #c4291b;
+    --red-dim: #6e1710;
+    --amber: #e3a73b;
+    --green: #4cd97b;
+    --ink: #ece8de;
+    --ink-dim: #9a9c8c;
+    --ink-faint: #5c5f52;
+    --font-display: 'Oswald', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% -10%, #1a1f12 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    overflow-x:hidden;
+  }
+  .wrap{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    padding:20px 18px 32px;
+  }
+  header.top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    padding:6px 2px 18px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:22px;
+  }
+  header.top .brand{
+    font-family:var(--font-display);
+    font-weight:700;
+    letter-spacing:0.02em;
+    font-size:22px;
+    text-transform:uppercase;
+  }
+  header.top .brand span{color:var(--red);}
+  header.top .tag{
+    font-family:var(--font-mono);
+    font-size:10px;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+  }
+  .screen{display:none; flex:1; flex-direction:column;}
+  .screen.active{display:flex;}
+
+  /* ---- shared bits ---- */
+  h2.section-title{
+    font-family:var(--font-display);
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    font-size:15px;
+    color:var(--amber);
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  h2.section-title::before{
+    content:"";
+    width:6px;height:6px;
+    background:var(--amber);
+    display:inline-block;
+    border-radius:1px;
+    transform:rotate(45deg);
+  }
+  .panel{
+    background:linear-gradient(180deg, var(--bg-panel-2), var(--bg-panel));
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+  }
+  .rules-text{
+    font-size:13.5px;
+    line-height:1.65;
+    color:var(--ink-dim);
+  }
+  .rules-text b{color:var(--ink); font-weight:600;}
+  .rules-text .role-tag{
+    font-family:var(--font-mono);
+    font-size:11px;
+    padding:1px 6px;
+    border-radius:4px;
+    border:1px solid currentColor;
+  }
+  .role-tag.sourd{color:var(--amber);}
+  .role-tag.muet{color:var(--red);}
+  .role-tag.aveugle{color:var(--green);}
+  .role-tag.normal{color:var(--ink-dim);}
+
+  button{
+    font-family:var(--font-body);
+    cursor:pointer;
+    border:none;
+    outline:none;
+  }
+  button:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+  .btn{
+    width:100%;
+    padding:14px 16px;
+    border-radius:8px;
+    font-size:14.5px;
+    font-weight:600;
+    letter-spacing:0.01em;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn-primary{background:var(--red); color:#fff;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:disabled{background:var(--red-dim); color:var(--ink-faint); cursor:not-allowed;}
+  .btn-ghost{
+    background:transparent;
+    color:var(--ink-dim);
+    border:1px solid var(--line);
+  }
+  .btn-ghost:hover{color:var(--ink); border-color:var(--ink-faint);}
+  .btn-amber{background:var(--amber); color:#1a1305;}
+  .btn-green{background:var(--green); color:#08210f;}
+
+  /* ---- setup screen ---- */
+  .player-row{
+    display:flex; gap:8px; margin-bottom:10px;
+  }
+  .player-row input{
+    flex:1;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    color:var(--ink);
+    border-radius:8px;
+    padding:12px 12px;
+    font-size:14.5px;
+    font-family:var(--font-body);
+  }
+  .player-row input:focus{outline:none; border-color:var(--amber);}
+  .player-row button.add{
+    background:var(--amber); color:#1a1305;
+    width:46px; border-radius:8px; font-size:20px; font-weight:700;
+  }
+  .player-list{list-style:none; margin:0 0 18px; padding:0; display:flex; flex-direction:column; gap:6px;}
+  .player-list li{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:7px;
+    padding:9px 12px;
+    font-size:14px;
+    font-family:var(--font-mono);
+  }
+  .player-list li .num{color:var(--ink-faint); margin-right:8px;}
+  .player-list li button{
+    background:none; color:var(--ink-faint); font-size:16px; line-height:1;
+    padding:2px 6px;
+  }
+  .player-list li button:hover{color:var(--red);}
+  .empty-hint{
+    text-align:center; color:var(--ink-faint); font-size:13px;
+    padding:20px 10px; border:1px dashed var(--line); border-radius:8px; margin-bottom:18px;
+  }
+
+  .duration-row{display:flex; gap:10px; margin-top:4px;}
+  .duration-field{flex:1;}
+  .duration-field label{
+    display:block; font-size:11px; color:var(--ink-faint);
+    font-family:var(--font-mono); text-transform:uppercase; letter-spacing:0.08em;
+    margin-bottom:6px;
+  }
+  .duration-field input{
+    width:100%; background:var(--bg-panel); border:1px solid var(--line);
+    color:var(--ink); border-radius:7px; padding:10px; font-family:var(--font-mono);
+    font-size:14px;
+  }
+  .duration-field input:focus{outline:none; border-color:var(--amber);}
+
+  .spacer{flex:1;}
+  .foot-note{
+    font-size:11.5px; color:var(--ink-faint); text-align:center; margin-top:12px; line-height:1.5;
+  }
+
+  /* ---- roster screen (rôles publics) ---- */
+  .roster-stage{flex:1; display:flex; flex-direction:column;}
+  .roster-list{list-style:none; margin:0 0 18px; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .roster-list li{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-left:3px solid var(--line);
+    border-radius:8px;
+    padding:12px 14px;
+  }
+  .roster-list li.sourd{border-left-color:var(--amber);}
+  .roster-list li.muet{border-left-color:var(--red);}
+  .roster-list li.aveugle{border-left-color:var(--green);}
+  .roster-name{font-family:var(--font-mono); font-size:14px;}
+  .roster-badge{
+    display:flex; align-items:center; gap:6px;
+    font-family:var(--font-display); font-size:12px; text-transform:uppercase;
+    letter-spacing:0.05em; padding:5px 10px; border-radius:20px;
+    border:1px solid var(--line); color:var(--ink-dim);
+  }
+  .roster-badge .dot{width:6px; height:6px; border-radius:50%; background:var(--ink-faint);}
+  .roster-badge.sourd{color:var(--amber); border-color:var(--amber);}
+  .roster-badge.sourd .dot{background:var(--amber);}
+  .roster-badge.muet{color:var(--red); border-color:var(--red);}
+  .roster-badge.muet .dot{background:var(--red);}
+  .roster-badge.aveugle{color:var(--green); border-color:var(--green);}
+  .roster-badge.aveugle .dot{background:var(--green);}
+
+  /* ---- ready screen ---- */
+  .boom-stage{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:18px;}
+  .boom-title{
+    font-family:var(--font-display); font-size:48px; font-weight:700; color:var(--red);
+    letter-spacing:0.02em; text-shadow:0 0 26px rgba(196,41,27,0.55);
+  }
+  .boom-sub{font-size:13px; color:var(--ink-dim); max-width:320px;}
+  .dare-card{
+    width:100%; padding:22px 20px; border-radius:12px;
+    background:var(--bg-panel); border:1px solid var(--amber);
+  }
+  .dare-card .eyebrow{
+    font-family:var(--font-mono); font-size:10.5px; color:var(--amber);
+    text-transform:uppercase; letter-spacing:0.14em; margin-bottom:10px;
+  }
+  .dare-card .dare-text{font-size:16px; font-weight:500; line-height:1.5;}
+  .btn-row{display:flex; gap:10px; width:100%;}
+  .btn-row .btn{flex:1;}
+
+  /* ---- armed screen : boîtier à fils ---- */
+  .armed-stage{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;}
+  .armed-label{
+    font-family:var(--font-mono); font-size:12px; color:var(--ink-faint);
+    text-transform:uppercase; letter-spacing:0.16em; text-align:center;
+  }
+  .armed-status{
+    font-family:var(--font-display); font-size:16px; text-transform:uppercase;
+    letter-spacing:0.03em; color:var(--red); text-align:center;
+  }
+  .bomb-panel{
+    width:100%;
+    background:linear-gradient(180deg,#171a11,#0f110c);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px 18px;
+    box-shadow:0 0 0 0 rgba(196,41,27,0.45);
+    transition:box-shadow .15s ease;
+  }
+  .bomb-panel .casing-label{
+    font-family:var(--font-mono); font-size:10px; color:var(--ink-faint);
+    text-transform:uppercase; letter-spacing:0.14em; text-align:center; margin-bottom:16px;
+  }
+  .wires{display:flex; flex-direction:column; gap:14px;}
+  .wire-row{display:flex; align-items:center; gap:10px;}
+  .wire-lug{width:8px; height:16px; border-radius:2px; background:#3a3d31; flex-shrink:0;}
+  .wire-btn{
+    position:relative;
+    flex:1;
+    height:30px;
+    border-radius:5px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:visible;
+  }
+  .wire-btn .wire-fill{
+    position:absolute; inset:0;
+    border-radius:5px;
+  }
+  .wire-btn .wire-label{
+    position:relative; z-index:2;
+    font-family:var(--font-mono); font-size:10.5px; font-weight:700;
+    letter-spacing:0.08em; text-transform:uppercase;
+    color:rgba(0,0,0,0.55);
+  }
+  .wire-btn:active{transform:scale(0.98);}
+  .spark{
+    position:absolute; left:50%; top:50%; width:10px; height:10px;
+    transform:translate(-50%,-50%); border-radius:50%;
+    background:radial-gradient(circle, #fff7d6, var(--amber) 60%, transparent 70%);
+    opacity:0; pointer-events:none;
+  }
+  .wire-btn.spark-now .spark{animation:spark-pop .3s ease-out;}
+  @keyframes spark-pop{
+    0%{opacity:1; transform:translate(-50%,-50%) scale(0.4);}
+    60%{opacity:1; transform:translate(-50%,-50%) scale(1.6);}
+    100%{opacity:0; transform:translate(-50%,-50%) scale(1.8);}
+  }
+  .wire-row{
+    max-height:44px;
+    transition:max-height .28s ease, opacity .22s ease, transform .22s ease, margin .28s ease;
+    transform-origin:center;
+  }
+  .wire-row.removing{
+    max-height:0;
+    opacity:0;
+    transform:scale(0.9) translateX(6px);
+    margin-bottom:-14px;
+    pointer-events:none;
+  }
+  .wires-hint{
+    font-size:12px; color:var(--ink-dim); text-align:center; margin-top:16px; line-height:1.55;
+  }
+  .wires-hint b{color:var(--ink);}
+  .armed-actions{display:flex; gap:10px; width:100%; justify-content:center;}
+  .rule-toggle{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
+    background:none; text-decoration:underline; text-underline-offset:3px;
+  }
+  .mini-rules{
+    display:none; font-size:12.5px; color:var(--ink-dim); text-align:left;
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:8px;
+    padding:14px; line-height:1.6; margin-top:6px; width:100%;
+  }
+  .mini-rules.show{display:block;}
+
+  /* ---- livre d'indices ---- */
+  .book-overlay{
+    position:fixed; inset:0; z-index:70; display:none;
+    align-items:center; justify-content:center;
+    background:rgba(6,7,4,0.82);
+    padding:20px;
+  }
+  .book-overlay.show{display:flex;}
+  .book-modal{
+    width:100%; max-width:380px;
+    background:linear-gradient(180deg,#1c2013,#12140d);
+    border:1px solid var(--amber);
+    border-radius:14px;
+    padding:20px 20px 18px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.55);
+  }
+  .book-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .book-title{
+    font-family:var(--font-display); text-transform:uppercase; letter-spacing:0.04em;
+    font-size:15px; color:var(--amber); display:flex; align-items:center; gap:8px;
+  }
+  .book-close{
+    background:none; color:var(--ink-faint); font-size:18px; padding:2px 6px;
+  }
+  .book-close:hover{color:var(--ink);}
+  .book-page{
+    min-height:120px;
+    border:1px dashed var(--line);
+    border-radius:8px;
+    padding:16px 14px;
+    font-size:14px; line-height:1.6; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    background:rgba(236,232,222,0.03);
+  }
+  .book-page .placeholder{color:var(--ink-faint); font-size:13px;}
+  .book-nav{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:14px; gap:10px;
+  }
+  .book-nav .page-count{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
+  }
+  .book-nav-btns{display:flex; gap:8px;}
+  .book-nav-btns button{
+    padding:9px 14px; border-radius:7px; font-size:13px; font-weight:600;
+  }
+
+  /* ---- defused screen ---- */
+  .boom-title.win{color:var(--green); text-shadow:0 0 26px rgba(76,217,123,0.5);}
+  .dare-card.win{border-color:var(--green);}
+  .dare-card.win .eyebrow{color:var(--green);}
+
+  .screen-flash{
+    position:fixed; inset:0; opacity:0; pointer-events:none;
+    z-index:50; background:var(--red);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="screen-flash" id="flash"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">LA <span>BOMBE</span></div>
+    <div class="tag">Sourd · Muet · Aveugle</div>
+  </header>
+
+  <!-- SCREEN 1 : SETUP -->
+  <section class="screen active" id="screen-setup">
+    <h2 class="section-title">Règles du jeu</h2>
+    <div class="panel" style="margin-bottom:22px;">
+      <p class="rules-text">
+        Le téléphone <b>est</b> la bombe. Une minuterie invisible tourne dans l'appli dès l'amorçage — <b>personne ne connaît sa durée</b>. Un boîtier de fils colorés apparaît alors à l'écran : ensemble, le groupe doit décider quel fil couper.
+        <br><br>
+        Trois joueurs tirés au sort héritent chacun d'une infirmité pour la manche, annoncée à voix haute pour que tout le monde sache qui est concerné :
+        <br><br>
+        <span class="role-tag sourd">SOURD</span> n'entend rien de ce qu'on lui crie —
+        <span class="role-tag muet">MUET</span> ne peut ni parler ni faire de bruit —
+        <span class="role-tag aveugle">AVEUGLE</span> garde les yeux fermés du début à la fin.
+        <br><br>
+        Les autres joueurs peuvent donner leur avis à voix haute sur le fil à couper, mais le message doit se frayer un chemin malgré les trois infirmités. Un seul mauvais fil et c'est l'explosion immédiate. Un <b>livre d'indices</b> aide à déduire lesquels sont sûrs.
+      </p>
+    </div>
+
+    <h2 class="section-title">Joueurs</h2>
+    <div class="player-row">
+      <input type="text" id="player-input" placeholder="Prénom du joueur" maxlength="18">
+      <button class="add" id="add-player" aria-label="Ajouter le joueur">+</button>
+    </div>
+    <ul class="player-list" id="player-list"></ul>
+    <div class="empty-hint" id="empty-hint">Ajoutez au moins 3 joueurs — 5 ou plus, c'est bien plus drôle.</div>
+
+    <h2 class="section-title">Durée du minuteur (secondes)</h2>
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="duration-row">
+        <div class="duration-field">
+          <label for="min-dur">Minimum</label>
+          <input type="number" id="min-dur" value="60" min="10" max="600">
+        </div>
+        <div class="duration-field">
+          <label for="max-dur">Maximum</label>
+          <input type="number" id="max-dur" value="180" min="10" max="600">
+        </div>
+      </div>
+      <p class="foot-note" style="margin-top:12px; text-align:left;">La durée exacte est tirée au sort dans cette fourchette et reste cachée jusqu'à l'explosion.</p>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn btn-primary" id="start-game" disabled>Distribuer les rôles</button>
+  </section>
+
+  <!-- SCREEN 2 : ROSTER (rôles annoncés à tout le monde) -->
+  <section class="screen" id="screen-roster">
+    <div class="roster-stage">
+      <h2 class="section-title">Rôles de la manche</h2>
+      <p class="foot-note" style="text-align:left; margin:0 0 14px;">Annoncez chaque rôle à voix haute — tout le monde doit savoir qui est Sourd, Muet ou Aveugle avant que la bombe circule.</p>
+      <ul class="roster-list" id="roster-list"></ul>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="btn-to-ready">Tout le monde connaît les rôles</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3 : READY -->
+  <section class="screen" id="screen-ready">
+    <div class="boom-stage">
+      <div class="armed-label" style="color:var(--green);">Rôles en place</div>
+      <div class="boom-title" style="font-size:26px; color:var(--ink);">Prêts pour<br>l'amorçage ?</div>
+      <p class="boom-sub">Dès que vous amorcez, le minuteur tourne en silence et le boîtier à fils apparaît directement à l'écran. Décidez ensemble quel fil couper !</p>
+      <button class="btn btn-primary" id="btn-arm" style="margin-top:6px;">Amorcer la bombe</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 4 : ARMED — boîtier à fils -->
+  <section class="screen" id="screen-armed">
+    <div class="armed-stage">
+      <div class="armed-label">Minuterie active</div>
+      <div class="armed-status" id="armed-status">La bombe circule…</div>
+
+      <div class="bomb-panel" id="bomb-panel">
+        <div class="casing-label">Boîtier de désamorçage — coupez les bons fils</div>
+        <div class="wires" id="wires"></div>
+        <p class="wires-hint">Coupez tous les fils <b>sûrs</b> avant l'explosion. Un seul mauvais fil et c'est le <b>boum</b> immédiat.</p>
+      </div>
+
+      <div class="armed-actions">
+        <button class="rule-toggle" id="toggle-rules">rappel des règles</button>
+        <button class="rule-toggle" id="open-book">📖 livre d'indices</button>
+      </div>
+      <div class="mini-rules" id="mini-rules">
+        <span class="role-tag sourd">SOURD</span> n'entend aucune consigne criée.<br>
+        <span class="role-tag muet">MUET</span> ne parle pas, ne fait aucun bruit.<br>
+        <span class="role-tag aveugle">AVEUGLE</span> garde les yeux fermés.<br>
+        Tous les autres peuvent crier des ordres à tout moment.
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVRE D'INDICES -->
+  <div class="book-overlay" id="book-overlay">
+    <div class="book-modal">
+      <div class="book-head">
+        <div class="book-title">📖 Livre d'indices</div>
+        <button class="book-close" id="book-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="book-page" id="book-page">
+        <span class="placeholder">Tournez la page pour révéler un premier indice.</span>
+      </div>
+      <div class="book-nav">
+        <span class="page-count" id="book-count">Page 0 / 0</span>
+        <div class="book-nav-btns">
+          <button class="btn-ghost" id="book-prev">◀ Précédent</button>
+          <button class="btn-amber" id="book-next">Page suivante ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 5 : BOOM (explosion) -->
+  <section class="screen" id="screen-boom">
+    <div class="boom-stage">
+      <div class="boom-title">💥 BOOM</div>
+      <p class="boom-sub" id="boom-reason">Qui tenait la bombe entre les mains à l'instant ? Cette personne récupère le gage ci-dessous.</p>
+      <div class="dare-card">
+        <div class="eyebrow">Gage</div>
+        <div class="dare-text" id="dare-text">—</div>
+      </div>
+      <button class="btn-ghost btn" id="btn-new-dare">Un autre gage</button>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn btn-primary" id="btn-replay">Nouvelle manche</button>
+        <button class="btn btn-ghost" id="btn-home">Accueil</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 6 : DÉFUSÉE -->
+  <section class="screen" id="screen-defused">
+    <div class="boom-stage">
+      <div class="boom-title win">✂️ DÉSAMORCÉE</div>
+      <p class="boom-sub">Tous les bons fils ont été coupés à temps. La bombe est neutralisée — personne n'a de gage cette manche.</p>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn btn-primary" id="btn-replay-2">Nouvelle manche</button>
+        <button class="btn btn-ghost" id="btn-home-2">Accueil</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const state = {
+    players: [],
+    roles: {},       // name -> 'sourd' | 'muet' | 'aveugle' | 'normal'
+    minDur: 60,
+    maxDur: 180,
+    timerId: null,
+    exploded: false,
+    defused: false,
+    wires: [],        // {id, color, name, trap, cut}
+    hints: [],         // array of hint strings, generated per manche
+    hintIndex: 0       // 0 = page de garde, 1..n = indices révélés
+  };
+
+  const ROLE_INFO = {
+    sourd:   { icon:"🙉", label:"Sourd" },
+    muet:    { icon:"🤐", label:"Muet" },
+    aveugle: { icon:"🙈", label:"Aveugle" },
+    normal:  { icon:"👀", label:"Joueur normal" }
+  };
+
+  const WIRE_PALETTE = [
+    { color:"#c4291b", name:"Rouge" },
+    { color:"#e3a73b", name:"Jaune" },
+    { color:"#4cd97b", name:"Vert"  },
+    { color:"#3b8fc4", name:"Bleu"  },
+    { color:"#ece8de", name:"Blanc" },
+    { color:"#a05fd9", name:"Violet"},
+    { color:"#e8752f", name:"Orange"},
+    { color:"#e35fa0", name:"Rose"  },
+    { color:"#3ecfc0", name:"Turquoise"},
+    { color:"#8a8f82", name:"Gris"  }
+  ];
+
+  const DARE_TEMPLATES = {
+    // {n} = nombre tiré au sort (max 75)
+    exercise: [
+      "Fais {n} pompes, là, tout de suite.",
+      "{n} squats avant de pouvoir te rasseoir.",
+      "{n} jumping jacks devant tout le monde.",
+      "{n} burpees, pas de triche.",
+      "{n} pompes + {n2} squats, enchaînés sans pause."
+    ],
+    // {d} = nombre de jours tiré au sort (max 3)
+    chore: [
+      "Tu fais la vaisselle pendant {d}.",
+      "Tu es corvée poubelles pendant {d}.",
+      "Tu fais le linge de la maison pendant {d}.",
+      "Tu nettoies la salle de bain pendant {d}.",
+      "Tu prépares le petit-déj de tout le monde pendant {d}.",
+      "Tu fais les lits de tout le monde pendant {d}.",
+      "Tu es corvée courses pendant {d}."
+    ],
+    misc: [
+      "Tiens la position de la chaise contre un mur pendant 1 minute.",
+      "Fais une planche jusqu'à ce que quelqu'un compte jusqu'à 45.",
+      "Tu conduis / tu es le chauffeur désigné pour la prochaine sortie."
+    ]
+  };
+
+  function jours(n){ return n + (n > 1 ? " jours" : " jour"); }
+
+  function pickDare(){
+    const roll = Math.random();
+    let pool, cat;
+    if(roll < 0.42) cat = "exercise";
+    else if(roll < 0.84) cat = "chore";
+    else cat = "misc";
+    pool = DARE_TEMPLATES[cat];
+    const template = pool[randInt(0, pool.length - 1)];
+    if(cat === "exercise"){
+      const n = randInt(15, 75);
+      const n2 = randInt(15, 75);
+      return template.replace("{n2}", n2).replace("{n}", n);
+    }
+    if(cat === "chore"){
+      const d = randInt(1, 3);
+      return template.replace("{d}", jours(d));
+    }
+    return template;
+  }
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+  function showScreen(id){
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    $(id).classList.add("active");
+  }
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+  function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function weightedTrapCount(){
+    // 57% -> 3 fils piégés, 40% -> 4, 3% -> 5 (très rare)
+    const roll = Math.random();
+    if(roll < 0.57) return 3;
+    if(roll < 0.97) return 4;
+    return 5;
+  }
+
+  // ---------- SETUP screen ----------
+  function renderPlayers(){
+    const list = $("player-list");
+    list.innerHTML = "";
+    state.players.forEach((name, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span><span class="num">${String(i+1).padStart(2,"0")}</span>${name}</span>`;
+      const btn = document.createElement("button");
+      btn.textContent = "✕";
+      btn.setAttribute("aria-label", "Retirer " + name);
+      btn.addEventListener("click", () => {
+        state.players.splice(i,1);
+        renderPlayers();
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    $("empty-hint").style.display = state.players.length ? "none" : "block";
+    $("start-game").disabled = state.players.length < 3;
+  }
+
+  function addPlayer(){
+    const input = $("player-input");
+    const name = input.value.trim();
+    if(!name) return;
+    if(state.players.some(p => p.toLowerCase() === name.toLowerCase())) { input.value=""; return; }
+    state.players.push(name);
+    input.value = "";
+    input.focus();
+    renderPlayers();
+  }
+
+  $("add-player").addEventListener("click", addPlayer);
+  $("player-input").addEventListener("keydown", (e) => { if(e.key === "Enter") addPlayer(); });
+
+  $("start-game").addEventListener("click", () => {
+    state.minDur = Math.max(5, parseInt($("min-dur").value, 10) || 60);
+    state.maxDur = Math.max(state.minDur, parseInt($("max-dur").value, 10) || 180);
+    assignRoles();
+    renderRoster();
+    showScreen("screen-roster");
+  });
+
+  function assignRoles(){
+    state.roles = {};
+    const shuffled = shuffle(state.players);
+    const specialCount = Math.min(3, state.players.length);
+    const specialKeys = ["sourd","muet","aveugle"].slice(0, specialCount);
+    shuffled.forEach((name, i) => {
+      state.roles[name] = i < specialCount ? specialKeys[i] : "normal";
+    });
+  }
+
+  // ---------- ROSTER screen (rôles publics, visibles par tous) ----------
+  function renderRoster(){
+    const order = { sourd:0, muet:1, aveugle:2, normal:3 };
+    const sorted = state.players.slice().sort((a,b) => order[state.roles[a]] - order[state.roles[b]]);
+    const list = $("roster-list");
+    list.innerHTML = "";
+    sorted.forEach(name => {
+      const role = state.roles[name];
+      const info = ROLE_INFO[role];
+      const li = document.createElement("li");
+      li.className = role;
+      li.innerHTML = `
+        <span class="roster-name">${name}</span>
+        <span class="roster-badge ${role}"><span class="dot"></span>${info.icon} ${info.label}</span>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  $("btn-to-ready").addEventListener("click", () => showScreen("screen-ready"));
+
+  // ---------- ARMED screen ----------
+  $("btn-arm").addEventListener("click", armBomb);
+
+  function buildWires(){
+    const count = 9;
+    const trapCount = weightedTrapCount();
+    const palette = shuffle(WIRE_PALETTE).slice(0, count);
+    const trapIndexes = new Set(shuffle([...Array(count).keys()]).slice(0, trapCount));
+    state.wires = palette.map((w, i) => ({
+      id: i,
+      color: w.color,
+      name: w.name,
+      trap: trapIndexes.has(i),
+      cut: false
+    }));
+  }
+
+  // Construit des indices vrais qui n'éliminent qu'une partie des fils sûrs :
+  // ils aident à déduire, sans jamais désigner un fil piégé directement.
+  function generateHints(){
+    const traps = state.wires.filter(w => w.trap);
+    const safes = state.wires.filter(w => !w.trap);
+    const hints = [];
+
+    hints.push(`Ce boîtier compte ${traps.length} fil${traps.length > 1 ? "s" : ""} piégé${traps.length > 1 ? "s" : ""} sur ${state.wires.length}.`);
+
+    const revealCount = Math.max(1, safes.length - traps.length - 1);
+    const revealed = shuffle(safes).slice(0, revealCount);
+    revealed.forEach(w => {
+      hints.push(`Le fil ${w.name} est sûr — vous pouvez le couper l'esprit tranquille.`);
+    });
+
+    const firstWire = state.wires[0];
+    hints.push(firstWire.trap
+      ? "Méfiez-vous du tout premier fil du boîtier."
+      : "Le tout premier fil du boîtier ne fait pas partie des fils piégés.");
+
+    state.hints = shuffle(hints.slice(1));
+    state.hints.unshift(hints[0]);
+  }
+
+  function renderWires(){
+    const wrap = $("wires");
+    wrap.innerHTML = "";
+    state.wires.forEach(w => {
+      const row = document.createElement("div");
+      row.className = "wire-row";
+      row.innerHTML = `
+        <div class="wire-lug"></div>
+        <button class="wire-btn" data-id="${w.id}" aria-label="Couper le fil ${w.name}">
+          <div class="wire-fill" style="background:${w.color};"></div>
+          <span class="wire-label">${w.name}</span>
+          <span class="spark"></span>
+        </button>
+        <div class="wire-lug"></div>
+      `;
+      wrap.appendChild(row);
+    });
+    wrap.querySelectorAll(".wire-btn").forEach(btn => {
+      btn.addEventListener("click", onCutWire);
+    });
+  }
+
+  function onCutWire(e){
+    if(state.exploded || state.defused) return;
+    const btn = e.currentTarget;
+    const id = parseInt(btn.dataset.id, 10);
+    const wire = state.wires.find(w => w.id === id);
+    if(!wire || wire.cut) return;
+    wire.cut = true;
+    btn.classList.add("disabled", "spark-now");
+    const row = btn.closest(".wire-row");
+
+    if(wire.trap){
+      setTimeout(() => explode("mauvais-fil"), 220);
+      return;
+    }
+
+    setTimeout(() => {
+      if(row) row.classList.add("removing");
+      setTimeout(() => { if(row) row.remove(); }, 300);
+    }, 180);
+
+    const safeLeft = state.wires.some(w => !w.trap && !w.cut);
+    if(!safeLeft){
+      setTimeout(() => defuse(), 500);
+    }
+  }
+
+  function armBomb(){
+    state.exploded = false;
+    state.defused = false;
+    buildWires();
+    renderWires();
+    generateHints();
+    state.hintIndex = 0;
+    renderBookPage();
+    $("book-overlay").classList.remove("show");
+    showScreen("screen-armed");
+    $("armed-status").textContent = "Trouvez les bons fils…";
+    $("bomb-panel").style.boxShadow = "0 0 0 0 rgba(196,41,27,0.45)";
+
+    const duration = randInt(state.minDur, state.maxDur) * 1000;
+    const startTime = Date.now();
+    if(state.timerId) clearInterval(state.timerId);
+
+    state.timerId = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      pulsePanel(progress);
+      if(progress >= 1){
+        clearInterval(state.timerId);
+        explode("temps-ecoule");
+      }
+    }, 150);
+  }
+
+  function pulsePanel(progress){
+    const jitter = Math.random() * 0.12;
+    const intensity = Math.min(1, progress * 0.85 + jitter);
+    const glow = 6 + intensity * 30;
+    const spread = intensity * 8;
+    $("bomb-panel").style.boxShadow = `0 0 ${glow}px ${spread}px rgba(196,41,27,${0.2 + intensity*0.5})`;
+  }
+
+  $("toggle-rules").addEventListener("click", () => {
+    $("mini-rules").classList.toggle("show");
+  });
+
+  // ---------- LIVRE D'INDICES ----------
+  function renderBookPage(){
+    const total = state.hints.length;
+    const page = $("book-page");
+    if(state.hintIndex === 0){
+      page.innerHTML = `<span class="placeholder">Tournez la page pour révéler un premier indice.</span>`;
+    } else {
+      page.innerHTML = `<span>${state.hints[state.hintIndex - 1]}</span>`;
+    }
+    $("book-count").textContent = `Page ${state.hintIndex} / ${total}`;
+    $("book-prev").disabled = state.hintIndex === 0;
+    $("book-next").disabled = state.hintIndex >= total;
+    $("book-prev").style.opacity = state.hintIndex === 0 ? 0.4 : 1;
+    $("book-next").style.opacity = state.hintIndex >= total ? 0.4 : 1;
+  }
+
+  $("open-book").addEventListener("click", () => {
+    renderBookPage();
+    $("book-overlay").classList.add("show");
+  });
+  $("book-close").addEventListener("click", () => {
+    $("book-overlay").classList.remove("show");
+  });
+  $("book-overlay").addEventListener("click", (e) => {
+    if(e.target.id === "book-overlay") $("book-overlay").classList.remove("show");
+  });
+  $("book-next").addEventListener("click", () => {
+    if(state.hintIndex < state.hints.length){
+      state.hintIndex++;
+      renderBookPage();
+    }
+  });
+  $("book-prev").addEventListener("click", () => {
+    if(state.hintIndex > 0){
+      state.hintIndex--;
+      renderBookPage();
+    }
+  });
+
+  // ---------- EXPLOSION / DEFUSED ----------
+  function stopTimer(){
+    if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+  }
+
+  function explode(reason){
+    if(state.exploded || state.defused) return;
+    state.exploded = true;
+    stopTimer();
+    flashScreen("red");
+    beep();
+    if(navigator.vibrate) navigator.vibrate([200,80,200,80,400]);
+    $("boom-reason").textContent = reason === "mauvais-fil"
+      ? "Mauvais fil coupé — la bombe a explosé sur-le-champ ! Toute l'équipe récupère le gage ci-dessous."
+      : "Le temps s'est écoulé avant la fin du désamorçage. Toute l'équipe récupère le gage ci-dessous.";
+    $("dare-text").textContent = pickDare();
+    showScreen("screen-boom");
+  }
+
+  function defuse(){
+    if(state.exploded || state.defused) return;
+    state.defused = true;
+    stopTimer();
+    flashScreen("green");
+    if(navigator.vibrate) navigator.vibrate([120,60,120]);
+    showScreen("screen-defused");
+  }
+
+  function flashScreen(color){
+    const flash = $("flash");
+    flash.style.background = color === "green" ? "var(--green)" : "var(--red)";
+    let count = 0;
+    const iv = setInterval(() => {
+      flash.style.opacity = flash.style.opacity == "0.7" ? "0" : "0.7";
+      count++;
+      if(count >= (color === "green" ? 3 : 6)){ clearInterval(iv); flash.style.opacity = "0"; }
+    }, 90);
+  }
+
+  let audioCtx = null;
+  function beep(){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      [0,0.18,0.36].forEach((t, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.value = i % 2 === 0 ? 880 : 660;
+        gain.gain.setValueAtTime(0.0001, now+t);
+        gain.gain.exponentialRampToValueAtTime(0.18, now+t+0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now+t+0.15);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now+t);
+        osc.stop(now+t+0.16);
+      });
+    }catch(e){ /* audio not available, silently ignore */ }
+  }
+
+  $("btn-new-dare").addEventListener("click", () => {
+    $("dare-text").textContent = pickDare();
+  });
+
+  function replay(){
+    assignRoles();
+    renderRoster();
+    showScreen("screen-roster");
+  }
+  $("btn-replay").addEventListener("click", replay);
+  $("btn-replay-2").addEventListener("click", replay);
+
+  function goHome(){ showScreen("screen-setup"); }
+  $("btn-home").addEventListener("click", goHome);
+  $("btn-home-2").addEventListener("click", goHome);
+
+  renderPlayers();
+})();
+</script>
+</body>
+</html>
